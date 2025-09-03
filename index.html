@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>La Tiendita de Sonia 🛒</title>
+  <style>
+    :root{
+      --bg:#f7f7fb;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --brand:#16a34a;
+      --danger:#dc2626;
+      --accent:#2563eb;
+      --shadow: 0 8px 24px rgba(0,0,0,.08);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background:var(--bg);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      background:linear-gradient(180deg,#fff, #fff0);
+      backdrop-filter:saturate(1.2) blur(2px);
+      border-bottom:1px solid #eee;
+    }
+    .wrap{max-width:1200px;margin:0 auto;padding:18px}
+    .title{display:flex;align-items:center;gap:12px;font-size:clamp(20px,3vw,28px);font-weight:800}
+    .title .badge{font-size:22px}
+    .muted{color:var(--muted)}
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap:14px;
+      align-items:stretch;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid #eee;
+      border-radius:16px;
+      padding:14px;
+      box-shadow:var(--shadow);
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      min-height:190px;
+    }
+    .emoji{font-size:40px;line-height:1;margin-bottom:6px}
+    .name{font-weight:700;margin:4px 0}
+    .price{color:var(--muted);font-size:14px;margin-bottom:8px}
+    .row{display:flex;gap:8px;align-items:center;margin-top:auto}
+    input[type="number"]{
+      width:90px;padding:8px;border:1px solid #ddd;border-radius:10px;
+    }
+    button{
+      appearance:none;border:none;border-radius:12px;padding:10px 12px;
+      font-weight:700; cursor:pointer;
+      background:var(--brand); color:#fff;
+      box-shadow:var(--shadow);
+    }
+    button.secondary{background:var(--accent)}
+    button.danger{background:var(--danger)}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .cart{
+      margin-top:22px;background:#fff;border:1px solid #eee;border-radius:16px;box-shadow:var(--shadow);padding:16px;
+    }
+    .cart h2{margin:0 0 10px 0; font-size:20px}
+    .cart-list{list-style:none;padding:0;margin:0;max-height:220px;overflow:auto}
+    .cart-list li{
+      display:grid; grid-template-columns: 1fr auto auto; gap:10px;
+      padding:8px 0; border-bottom:1px dashed #eee; align-items:center;
+    }
+    .cart-list .qty{color:var(--muted);font-variant-numeric: tabular-nums;}
+    .cart-actions{
+      display:flex; gap:10px; justify-content:flex-end; align-items:center; margin-top:12px; flex-wrap:wrap;
+    }
+    .total{font-size:18px;font-weight:800;color:var(--accent);margin-right:auto}
+    footer{padding:24px 0;color:var(--muted);text-align:center}
+    .hint{font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="title">
+        <span class="badge">🛒</span> La Tiendita de Sonia
+        <span class="muted hint">Emojis · Precio por Kg · Carrito</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="grid" id="grid"></section>
+
+    <section class="cart" aria-live="polite">
+      <h2>🧾 Carrito de Compras</h2>
+      <ul id="cart" class="cart-list"></ul>
+      <div class="cart-actions">
+        <div class="total" id="total">Total: $0.00</div>
+        <button class="secondary" id="download">Descargar ticket</button>
+        <button class="danger" id="clear">Vaciar</button>
+        <button id="checkout">Finalizar compra</button>
+      </div>
+      <div class="hint">Consejo: puedes ingresar cantidades con decimales (ej. 0.25 Kg)</div>
+    </section>
+  </main>
+
+  <footer>
+    Hecho con ❤️ y emojis
+  </footer>
+
+  <script>
+    // 20 productos (emoji + nombre + precio/kg)
+    const productos = [
+      { id: "manzana", emoji: "🍎", nombre: "Manzana", precio: 35 },
+      { id: "platano", emoji: "🍌", nombre: "Plátano", precio: 22 },
+      { id: "naranja", emoji: "🍊", nombre: "Naranja", precio: 28 },
+      { id: "pera", emoji: "🍐", nombre: "Pera", precio: 30 },
+      { id: "sandia", emoji: "🍉", nombre: "Sandía", precio: 15 },
+      { id: "melon", emoji: "🍈", nombre: "Melón", precio: 18 },
+      { id: "fresa", emoji: "🍓", nombre: "Fresa", precio: 55 },
+      { id: "mango", emoji: "🥭", nombre: "Mango", precio: 40 },
+      { id: "uva", emoji: "🍇", nombre: "Uva", precio: 60 },
+      { id: "pina", emoji: "🍍", nombre: "Piña", precio: 25 },
+      { id: "tomate", emoji: "🍅", nombre: "Tomate", precio: 20 },
+      { id: "cebolla", emoji: "🧅", nombre: "Cebolla", precio: 18 },
+      { id: "papa", emoji: "🥔", nombre: "Papa", precio: 22 },
+      { id: "zanahoria", emoji: "🥕", nombre: "Zanahoria", precio: 25 },
+      { id: "pepino", emoji: "🥒", nombre: "Pepino", precio: 28 },
+      { id: "lechuga", emoji: "🥬", nombre: "Lechuga", precio: 15 },
+      { id: "brocoli", emoji: "🥦", nombre: "Brócoli", precio: 35 },
+      { id: "calabacita", emoji: "🟩", nombre: "Calabacita", precio: 30 },
+      { id: "chayote", emoji: "🟢", nombre: "Chayote", precio: 20 },
+      { id: "aguacate", emoji: "🥑", nombre: "Aguacate", precio: 50 },
+    ];
+
+    // Estado del carrito: {id: {emoji, nombre, precio, kg, subtotal}}
+    const carrito = {};
+    const grid = document.getElementById('grid');
+    const cartList = document.getElementById('cart');
+    const totalEl = document.getElementById('total');
+    const btnCheckout = document.getElementById('checkout');
+    const btnClear = document.getElementById('clear');
+    const btnDownload = document.getElementById('download');
+
+    function money(n){ return `$${n.toFixed(2)}`; }
+    function total(){
+      return Object.values(carrito).reduce((acc, it) => acc + it.subtotal, 0);
+    }
+    function renderTotal(){
+      totalEl.textContent = `Total: ${money(total())}`;
+    }
+    function renderCart(){
+      cartList.innerHTML = '';
+      const items = Object.values(carrito);
+      if(items.length === 0){
+        const li = document.createElement('li');
+        li.textContent = 'El carrito está vacío.';
+        li.style.color = '#6b7280';
+        cartList.appendChild(li);
+        renderTotal();
+        return;
+      }
+      items.forEach(it => {
+        const li = document.createElement('li');
+        const name = document.createElement('div');
+        name.textContent = `${it.emoji} ${it.nombre}`;
+        const qty = document.createElement('div');
+        qty.className = 'qty';
+        qty.textContent = `${it.kg.toFixed(2)} Kg`;
+        const price = document.createElement('div');
+        price.style.fontVariantNumeric = 'tabular-nums';
+        price.textContent = money(it.subtotal);
+        li.appendChild(name); li.appendChild(qty); li.appendChild(price);
+        cartList.appendChild(li);
+      });
+      renderTotal();
+    }
+
+    function addToCart(prod, kg){
+      if(!carrito[prod.id]){
+        carrito[prod.id] = { ...prod, kg: 0, subtotal: 0 };
+      }
+      carrito[prod.id].kg += kg;
+      carrito[prod.id].subtotal = carrito[prod.id].kg * prod.precio;
+      renderCart();
+    }
+
+    function renderGrid(){
+      grid.innerHTML = '';
+      productos.forEach(prod => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const em = document.createElement('div');
+        em.className = 'emoji';
+        em.textContent = prod.emoji;
+
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = prod.nombre;
+
+        const price = document.createElement('div');
+        price.className = 'price';
+        price.textContent = `${money(prod.precio)} / Kg`;
+
+        const row = document.createElement('div');
+        row.className = 'row';
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0'; input.step = '0.1'; input.value = '0';
+        input.inputMode = 'decimal';
+
+        const btn = document.createElement('button');
+        btn.textContent = 'Agregar';
+        btn.addEventListener('click', () => {
+          const kg = parseFloat(input.value);
+          if(isNaN(kg) || kg <= 0){
+            alert('Ingrese una cantidad válida (Kg) mayor a 0.');
+            return;
+          }
+          addToCart(prod, kg);
+          input.value = '0';
+        });
+
+        row.appendChild(input);
+        row.appendChild(btn);
+
+        card.appendChild(em);
+        card.appendChild(name);
+        card.appendChild(price);
+        card.appendChild(row);
+
+        grid.appendChild(card);
+      });
+    }
+
+    function downloadTicket(){
+      const items = Object.values(carrito);
+      if(items.length === 0){
+        alert('El carrito está vacío.');
+        return;
+      }
+      const lines = [];
+      lines.push('🧾 Ticket - La Tiendita de Sonia');
+      lines.push('');
+      items.forEach((it, i) => {
+        lines.push(`${i+1}. ${it.emoji} ${it.nombre} - ${it.kg.toFixed(2)} Kg - ${money(it.subtotal)}`);
+      });
+      lines.push('');
+      lines.push(`TOTAL: ${money(total())}`);
+      const blob = new Blob([lines.join('\n')], {type: 'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ticket_tiendita_sonia.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    btnCheckout.addEventListener('click', () => {
+      const t = total();
+      if(t <= 0){ alert('El carrito está vacío.'); return; }
+      alert(`¡Gracias por su compra!\nTotal a pagar: ${money(t)}`);
+      // Reiniciar
+      for(const k of Object.keys(carrito)) delete carrito[k];
+      renderCart();
+    });
+
+    btnClear.addEventListener('click', () => {
+      for(const k of Object.keys(carrito)) delete carrito[k];
+      renderCart();
+    });
+
+    btnDownload.addEventListener('click', downloadTicket);
+
+    // Init
+    renderGrid();
+    renderCart();
+  </script>
+</body>
+</html>
